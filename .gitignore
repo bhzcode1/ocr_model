@@ -4,3 +4,4 @@ bench_signs/*.html
 bench_signs/_demo.png
 voices/
 data/
+.venv/

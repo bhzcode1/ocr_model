@@ -1,5 +1,7 @@
-rapidocr>=3.10
-onnxruntime
-opencv-python
-numpy
-piper-tts
+# Exact versions: a newer rapidocr can swap the OCR models and change accuracy. Bump deliberately,
+# then re-run test_ocr.py and bench.py.
+rapidocr==3.10.0
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95  # no GUI needed (no screen on the glasses); rapidocr requires this build
+numpy==2.4.6  # last line supporting Python 3.11 (Raspberry Pi OS Bookworm, CI)
+piper-tts==1.8.0

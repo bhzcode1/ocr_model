@@ -107,12 +107,12 @@ def score(read_fn, data):
     for c, truth, img in data:
         t = time.perf_counter(); out = read_fn(img); ms.append((time.perf_counter() - t) * 1000)
         by.setdefault(c, []).append(difflib.SequenceMatcher(None, norm(truth), norm(out)).ratio())
-    return {c: np.mean(v) for c, v in by.items()}, np.median(ms)
+    return {c: np.mean(v) for c, v in by.items()}, np.median(ms), np.percentile(ms, 90)
 
 
 def report(name, res):
-    by, ms = res
-    print(f"{name:22s} mean={np.mean(list(by.values())):.3f} med={ms:5.0f}ms  " +
+    by, ms, p90 = res
+    print(f"{name:22s} mean={np.mean(list(by.values())):.3f} med={ms:5.0f}ms p90={p90:5.0f}ms  " +
           " ".join(f"{c[:6]}={v:.2f}" for c, v in by.items()), flush=True)
 
 

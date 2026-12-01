@@ -98,6 +98,8 @@ class OCR:
                 lines = self._pass(img)
                 if confidence(lines) > confidence(best):
                     best, rot = lines, r
+                if best and np.mean([l.score for l in best]) >= retry_below:
+                    break  # good enough: each further pass is a full det+rec run
         best = reading_order(best)  # rotated passes: ordered in rotated coords, i.e. along the text
         if rot is not None:
             for l in best:
@@ -138,8 +140,6 @@ class OCR:
         if boxes is None:
             return []
         crops = [crop_box(img, b) for b in boxes]
-        en_imgs, _ = self.engine.cls_and_rotate(crops)
-        en = self.engine.recognize_txt(en_imgs)
         r = self.hindi.recognize_txt(crops)
         hi = list(zip(r.txts, r.scores))
         # The shared upside-down classifier flips Devanagari, so it isn't used for Hindi:
@@ -150,8 +150,15 @@ class OCR:
             for i, t, s in zip(unsure, flipped.txts, flipped.scores):
                 if s > hi[i][1]:
                     hi[i] = (t, s)
-        return [(ht, hs, b) if is_devanagari(ht) else (et, es, b)
-                for (ht, hs), et, es, b in zip(hi, en.txts, en.scores, boxes)]
+        # English model only where the Hindi read has no Devanagari: its read would be discarded anyway
+        latin = [i for i, (t, _) in enumerate(hi) if not is_devanagari(t)]
+        out = [(t, s, b) for (t, s), b in zip(hi, boxes)]
+        if latin:
+            en_imgs, _ = self.engine.cls_and_rotate([crops[i] for i in latin])
+            en = self.engine.recognize_txt(en_imgs)
+            for i, t, s in zip(latin, en.txts, en.scores):
+                out[i] = (t, s, boxes[i])
+        return out
 
     def speak(self, frame):
         """Plain sentence, no locations or hints (use describe() in the app)."""

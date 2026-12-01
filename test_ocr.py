@@ -36,6 +36,13 @@ exit_sign = sign([("EXIT", 20)])
 assert ocr.speak((exit_sign * 0.04).astype(np.uint8)) == "EXIT.", "very dark frame"
 assert ocr.speak(cv2.rotate(sign([("Bus Stop", 20)]), cv2.ROTATE_90_CLOCKWISE)) == "Bus Stop.", "sideways text"
 
+# speed: a confident frame takes one pass, no retries
+passes = []
+orig_pass, ocr._pass = ocr._pass, lambda img: passes.append(1) or orig_pass(img)
+ocr.read(exit_sign)
+ocr._pass = orig_pass
+assert len(passes) == 1, f"easy frame ran {len(passes)} passes"
+
 # camera burst: the sharpest frame wins
 from ocr import sharpness
 assert sharpness(exit_sign) > sharpness(cv2.GaussianBlur(exit_sign, (0, 0), 3))
